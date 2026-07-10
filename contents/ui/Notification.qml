@@ -7,39 +7,71 @@ import org.kde.plasma.components as PlasmaComponents
 Item {
     id: root
 
-    anchors.fill: parent
-
     property var notificationModel: null
+    readonly property int horizontalPadding: 12
+    readonly property int verticalPadding: 10
+    readonly property int contentSpacing: 10
+    readonly property int iconSize: 28
+    property int minimumWidth: 308
+    property int maximumWidth: 520
 
     readonly property bool hasNotification: root.notificationModel && root.notificationModel.activeNotificationsCount > 0
+    readonly property string notificationTitle: root.hasNotification
+        ? (root.notificationModel.summary || root.notificationModel.applicationName || i18n("Notification"))
+        : i18n("No recent notifications")
+    readonly property string notificationBody: root.hasNotification ? (root.notificationModel.body || "") : ""
+
+    TextMetrics {
+        id: titleMetrics
+        font.pixelSize: 14
+        font.weight: Font.DemiBold
+        text: root.notificationTitle
+    }
+
+    TextMetrics {
+        id: bodyMetrics
+        font.pixelSize: 12
+        text: root.notificationBody
+    }
 
     Loader {
-        anchors.fill: parent
+        id: contentLoader
         sourceComponent: root.hasNotification ? notificationView : emptyView
     }
+
+    implicitWidth: Math.max(minimumWidth, contentLoader.implicitWidth)
+    implicitHeight: Math.max(56, contentLoader.implicitHeight)
+    width: implicitWidth
+    height: implicitHeight
 
     Component {
         id: emptyView
 
-        RowLayout {
-            anchors.fill: parent
-            anchors.margins: 12
-            spacing: 10
+        Item {
+            implicitWidth: emptyRow.implicitWidth + root.horizontalPadding * 2
+            implicitHeight: emptyRow.implicitHeight + root.verticalPadding * 2
 
-            Kirigami.Icon {
-                implicitWidth: 22
-                implicitHeight: 22
-                source: "notifications-disabled"
-                color: "#9ca3af"
-            }
+            RowLayout {
+                id: emptyRow
+                x: root.horizontalPadding
+                y: root.verticalPadding
+                spacing: root.contentSpacing
 
-            PlasmaComponents.Label {
-                text: i18n("No recent notifications")
-                color: "white"
-                font.pixelSize: 14
-                font.weight: Font.Medium
-                Layout.fillWidth: true
-                elide: Text.ElideRight
+                Kirigami.Icon {
+                    implicitWidth: 22
+                    implicitHeight: 22
+                    source: "notifications-disabled"
+                    color: "#9ca3af"
+                }
+
+                PlasmaComponents.Label {
+                    text: i18n("No recent notifications")
+                    color: "white"
+                    font.pixelSize: 14
+                    font.weight: Font.Medium
+                    Layout.fillWidth: true
+                    elide: Text.ElideRight
+                }
             }
         }
     }
@@ -47,55 +79,60 @@ Item {
     Component {
         id: notificationView
 
-        ListView {
-            anchors.fill: parent
-            anchors.margins: 10
-            model: root.notificationModel
-            interactive: false
-            clip: true
-            spacing: 0
+        Item {
+            id: notificationContent
+            readonly property int textAreaWidth: Math.max(
+                180,
+                Math.min(
+                    root.maximumWidth - root.horizontalPadding * 2 - root.contentSpacing - root.iconSize,
+                    Math.max(titleMetrics.advanceWidth, bodyMetrics.advanceWidth)
+                )
+            )
+            implicitWidth: root.horizontalPadding * 2 + root.iconSize + root.contentSpacing + textAreaWidth
+            implicitHeight: Math.max(root.iconSize, textColumn.implicitHeight) + root.verticalPadding * 2
 
-            delegate: RowLayout {
-                width: ListView.view.width
-                height: ListView.view.height
-                spacing: 10
+            RowLayout {
+                x: root.horizontalPadding
+                y: root.verticalPadding
+                width: notificationContent.textAreaWidth + root.iconSize + root.contentSpacing
+                spacing: root.contentSpacing
 
                 Rectangle {
-                    Layout.preferredWidth: 28
-                    Layout.preferredHeight: 28
-                    radius: 14
+                    Layout.preferredWidth: root.iconSize
+                    Layout.preferredHeight: root.iconSize
+                    radius: root.iconSize / 2
                     color: Qt.rgba(1, 1, 1, 0.08)
 
                     Kirigami.Icon {
                         anchors.fill: parent
                         anchors.margins: 4
-                        source: model.applicationIconName || model.iconName || "preferences-desktop-notification-bell"
+                        source: root.notificationModel.applicationIconName || root.notificationModel.iconName || "preferences-desktop-notification-bell"
                         color: "white"
                     }
                 }
 
                 ColumnLayout {
+                    id: textColumn
                     Layout.fillWidth: true
+                    Layout.preferredWidth: notificationContent.textAreaWidth
                     spacing: 1
 
                     PlasmaComponents.Label {
-                        text: model.summary || model.applicationName || i18n("Notification")
+                        Layout.fillWidth: true
+                        text: root.notificationTitle
                         color: "white"
                         font.pixelSize: 14
                         font.weight: Font.DemiBold
-                        elide: Text.ElideRight
-                        Layout.fillWidth: true
+                        wrapMode: Text.WordWrap
                     }
 
                     PlasmaComponents.Label {
-                        visible: model.body && model.body !== ""
-                        text: model.body || ""
+                        visible: root.notificationBody !== ""
+                        Layout.fillWidth: true
+                        text: root.notificationBody
                         color: "#d1d5db"
                         font.pixelSize: 12
                         wrapMode: Text.WordWrap
-                        maximumLineCount: 2
-                        elide: Text.ElideRight
-                        Layout.fillWidth: true
                     }
                 }
             }

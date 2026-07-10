@@ -1,5 +1,6 @@
 import QtQuick
 import QtQuick.Layouts
+import QtQuick.Window
 import org.kde.notificationmanager as NotificationManager
 
 Item {
@@ -25,12 +26,12 @@ Item {
     readonly property int hoverWidth: 76
     readonly property int expandedWidth: 320
     readonly property int mediaWidth: 360
-    readonly property int notificationWidth: 280
+    readonly property int notificationMinWidth: 308
+    readonly property int notificationMaxWidth: 520
     readonly property int idleHeight: 32
     readonly property int hoverHeight: 36
     readonly property int expandedHeight: 48
     readonly property int mediaHeight: 110
-    readonly property int notificationHeight: 56
     readonly property int maxWidth: mediaWidth
     readonly property int maxHeight: mediaHeight
 
@@ -76,9 +77,9 @@ Item {
     }
 
     function raiseAboveWindows() {
-        if (notchRoot.window) {
-            notchRoot.window.raise();
-            notchRoot.window.requestActivate();
+        if (Window.window) {
+            Window.window.raise();
+            Window.window.requestActivate();
         }
     }
 
@@ -182,7 +183,7 @@ Item {
             },
             State {
                 name: "notification"
-                PropertyChanges { target: background; width: notchRoot.notificationWidth; height: notchRoot.notificationHeight }
+                PropertyChanges { target: background; width: Math.max(notchRoot.notificationMinWidth, notifView.implicitWidth); height: Math.max(notchRoot.idleHeight, notifView.implicitHeight) }
                 PropertyChanges { target: idleView; opacity: 0; visible: false }
                 PropertyChanges { target: expandedView; opacity: 0; visible: false }
                 PropertyChanges { target: mediaView; opacity: 0; visible: false }
@@ -262,10 +263,14 @@ Item {
         Item {
             id: notifView
             anchors.centerIn: parent
-            width: 250; height: 40
+            implicitWidth: notification.implicitWidth
+            implicitHeight: notification.implicitHeight
             visible: notchRoot.showNotifications
             Notification {
+                id: notification
                 visible: notchRoot.showNotifications
+                minimumWidth: notchRoot.notificationMinWidth
+                maximumWidth: notchRoot.notificationMaxWidth
                 notificationModel: notificationMonitor
             }
         }
