@@ -7,12 +7,17 @@ Item {
     
     // Expose state property ("idle", "expanded", "media", "notification")
     property string notchState: "idle"
+    // Keep animation timing and easing local so Notch.qml is self-contained.
+    property int durationStandard: 400
+    property int durationFast: 250
+    property int durationSlow: 600
+    property int expandEasing: Easing.OutExpo
+    property int collapseEasing: Easing.InExpo
+    property int fadeEasing: Easing.InOutQuad
 
     // Bind size to the background's visual size
     width: background.width
     height: background.height
-
-    Animations { id: anims }
 
     Rectangle {
         id: background
@@ -68,15 +73,16 @@ Item {
                 SequentialAnimation {
                     ParallelAnimation {
                         // Resizing behavior
-                        NumberAnimation { 
+                        NumberAnimation {
                             properties: "width,height"
-                            duration: anims.durationStandard 
-                            easing.type: anims.expandEasing 
+                            duration: notchRoot.durationStandard
+                            easing.type: notchRoot.expandEasing
                         }
-                        // Unified Opacity transitions for internal components
-                        OpacityAnimator { 
-                            duration: anims.durationFast
-                            easing.type: anims.fadeEasing
+                        // Unified opacity transitions for internal components
+                        NumberAnimation {
+                            properties: "opacity"
+                            duration: notchRoot.durationFast
+                            easing.type: notchRoot.fadeEasing
                         }
                     }
                 }
