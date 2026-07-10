@@ -26,6 +26,16 @@ the full system hub
 
 ## Installation
 
+First clone the project
+```bash
+git clone https://github.com/taqsblaze/notched
+```
+
+Navigate into the project directory
+```bash
+cd notched
+```
+
 Install or upgrade the plasmoid with:
 
 ```bash
