@@ -69,8 +69,16 @@ Item {
                 notchRoot.previousNonNotificationState = notchRoot.notchState;
                 notchRoot.notchState = "notification";
             }
+            raiseAboveWindows();
         } else if (notchRoot.notchState === "notification") {
             notchRoot.notchState = notchRoot.previousNonNotificationState || "idle";
+        }
+    }
+
+    function raiseAboveWindows() {
+        if (notchRoot.window) {
+            notchRoot.window.raise();
+            notchRoot.window.requestActivate();
         }
     }
 
@@ -258,6 +266,7 @@ Item {
             visible: notchRoot.showNotifications
             Notification {
                 visible: notchRoot.showNotifications
+                notificationModel: notificationMonitor
             }
         }
     }

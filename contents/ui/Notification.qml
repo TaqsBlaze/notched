@@ -3,32 +3,15 @@ import QtQuick.Layouts
 
 import org.kde.kirigami as Kirigami
 import org.kde.plasma.components as PlasmaComponents
-import org.kde.notificationmanager as NotificationManager
 
 Item {
     id: root
 
     anchors.fill: parent
 
-    readonly property bool hasNotification: notificationModel.count > 0
-    readonly property bool hasActiveNotification: notificationModel.activeNotificationsCount > 0
+    property var notificationModel: null
 
-    NotificationManager.Notifications {
-        id: notificationModel
-
-        limit: 1
-        showExpired: false
-        showDismissed: false
-        showNotifications: true
-        showJobs: true
-        sortMode: NotificationManager.Notifications.SortByDate
-        sortOrder: Qt.DescendingOrder
-        groupMode: NotificationManager.Notifications.GroupApplicationsFlat
-        groupLimit: 1
-        expandUnread: true
-        // Leave the rest at defaults so Plasma's server-side notification
-        // pipeline decides which entries are shown.
-    }
+    readonly property bool hasNotification: root.notificationModel && root.notificationModel.activeNotificationsCount > 0
 
     Loader {
         anchors.fill: parent
@@ -67,7 +50,7 @@ Item {
         ListView {
             anchors.fill: parent
             anchors.margins: 10
-            model: notificationModel
+            model: root.notificationModel
             interactive: false
             clip: true
             spacing: 0
