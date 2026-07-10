@@ -58,10 +58,11 @@ RowLayout {
         implicitWidth: 20
         implicitHeight: 20
         source: root.iconName
-        color: root.offline ? "#fca5a5" : (root.limited ? "#f59e0b" : "white")
+        color: root.offline ? "#f62323" : (root.limited ? "#f59e0b" : "#81f354")
     }
 
     PlasmaComponents.Label {
+        anchors.centerIn: parent
         text: root.connectionText
         color: "white"
         font.pixelSize: 14

@@ -61,10 +61,11 @@ RowLayout {
         implicitWidth: 20
         implicitHeight: 20
         source: root.lowBattery ? "battery-caution" : root.iconName
-        color: root.lowBattery ? "#f59e0b" : (root.charging ? "#4ade80" : "white")
+        color: root.lowBattery ? "#f59e0b" : (root.charging ? "#2bef73" : "white")
     }
 
     PlasmaComponents.Label {
+        anchors.centerIn: parent
         text: root.charging ? i18n("⚡ %1", root.percentText) : root.lowBattery ? i18n("⚠ %1", root.percentText) : root.percentText
         color: "white"
         font.pixelSize: 14

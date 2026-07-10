@@ -219,10 +219,10 @@ Item {
         Item {
             id: idleView
             anchors.centerIn: parent
-            width: 32; height: 32
+            width: 90; height: 35
             Rectangle {
                 width: 8; height: 8; radius: 4
-                color: "#17a81a" // Green indicator 
+                color: "#3df140" // Green indicator 
                 anchors.centerIn: parent
             }
         }
@@ -268,6 +268,7 @@ Item {
             visible: notchRoot.showNotifications
             Notification {
                 id: notification
+                anchors.centerIn: parent
                 visible: notchRoot.showNotifications
                 minimumWidth: notchRoot.notificationMinWidth
                 maximumWidth: notchRoot.notificationMaxWidth
