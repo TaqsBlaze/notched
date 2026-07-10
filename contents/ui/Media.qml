@@ -14,7 +14,8 @@ Item {
 
         // Album Art Mockup
         Rectangle {
-            width: 64; height: 64
+            implicitWidth: 64
+            implicitHeight: 64
             radius: 8
             color: "#333"
             clip: true
@@ -54,19 +55,28 @@ Item {
             
             // Previous
             Rectangle {
-                width: 32; height: 32; radius: 16; color: "transparent"
+                implicitWidth: 32
+                implicitHeight: 32
+                radius: 16
+                color: "transparent"
                 Kirigami.Icon { anchors.centerIn: parent; source: "media-skip-backward"; implicitWidth: 16; implicitHeight: 16; color: "white" }
             }
             
             // Play/Pause
             Rectangle {
-                width: 40; height: 40; radius: 20; color: "#FFFFFF"
+                implicitWidth: 40
+                implicitHeight: 40
+                radius: 20
+                color: "#FFFFFF"
                 Kirigami.Icon { anchors.centerIn: parent; source: "media-playback-pause"; implicitWidth: 20; implicitHeight: 20; color: "black" }
             }
             
             // Next
             Rectangle {
-                width: 32; height: 32; radius: 16; color: "transparent"
+                implicitWidth: 32
+                implicitHeight: 32
+                radius: 16
+                color: "transparent"
                 Kirigami.Icon { anchors.centerIn: parent; source: "media-skip-forward"; implicitWidth: 16; implicitHeight: 16; color: "white" }
             }
         }

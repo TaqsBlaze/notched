@@ -1,7 +1,5 @@
 import QtQuick
-import QtQuick.Layouts
-import org.kde.plasma.plasmoid
-import org.kde.plasma.core as PlasmaCore
+import org.kde.plasma.plasmoid 2.0
 
 // Main Applet Entry Point
 PlasmoidItem {
