@@ -1,35 +1,35 @@
 import QtQuick
+import QtQuick.Layouts
+import org.kde.plasma.core as PlasmaCore
 import org.kde.plasma.plasmoid 2.0
 
 // Main Applet Entry Point
 PlasmoidItem {
     id: root
+
+    // Render only the notch itself; Plasma's default applet background would
+    // otherwise draw a gray rectangle around the custom pill.
+    Plasmoid.backgroundHints: PlasmaCore.Types.NoBackground
+    Plasmoid.constraintHints: Plasmoid.CanFillArea
     
     // Suggest standard size but allow dynamic resizing
     preferredRepresentation: fullRepresentation
     
     fullRepresentation: Item {
         id: container
-        implicitWidth: 600
-        implicitHeight: 200
+        anchors.fill: parent
+        Layout.fillWidth: true
+        Layout.fillHeight: true
 
         Notch {
             id: notch
-            anchors.top: parent.top
-            anchors.horizontalCenter: parent.horizontalCenter
-            anchors.topMargin: 10
-        }
-
-        // Demo interactive area to cycle through states manually for testing Phase 1
-        MouseArea {
-            anchors.fill: parent
-            hoverEnabled: true
-            onClicked: {
-                if (notch.notchState === "idle") notch.notchState = "expanded"
-                else if (notch.notchState === "expanded") notch.notchState = "media"
-                else if (notch.notchState === "media") notch.notchState = "notification"
-                else notch.notchState = "idle"
-            }
+            showBattery: Plasmoid.configuration.showBattery !== false
+            showMedia: Plasmoid.configuration.showMedia !== false
+            showNetwork: Plasmoid.configuration.showNetwork !== false
+            showNotifications: Plasmoid.configuration.showNotifications !== false
+            notchOpacity: Plasmoid.configuration.notchOpacity !== undefined
+                ? Plasmoid.configuration.notchOpacity
+                : 0.85
         }
     }
 }

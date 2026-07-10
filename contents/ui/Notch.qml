@@ -1,11 +1,19 @@
 import QtQuick
 import QtQuick.Layouts
+import org.kde.notificationmanager as NotificationManager
 
 Item {
     id: notchRoot
     
     // Expose state property ("idle", "expanded", "media", "notification")
     property string notchState: "idle"
+    property bool hovered: false
+    property bool showBattery: true
+    property bool showMedia: true
+    property bool showNetwork: true
+    property bool showNotifications: true
+    property real notchOpacity: 0.85
+    property string previousNonNotificationState: "idle"
     // Keep animation timing and easing local so Notch.qml is self-contained.
     property int durationStandard: 400
     property int durationFast: 250
@@ -13,28 +21,136 @@ Item {
     property int expandEasing: Easing.OutExpo
     property int collapseEasing: Easing.InExpo
     property int fadeEasing: Easing.InOutQuad
+    readonly property int idleWidth: 60
+    readonly property int hoverWidth: 76
+    readonly property int expandedWidth: 320
+    readonly property int mediaWidth: 360
+    readonly property int notificationWidth: 280
+    readonly property int idleHeight: 32
+    readonly property int hoverHeight: 36
+    readonly property int expandedHeight: 48
+    readonly property int mediaHeight: 110
+    readonly property int notificationHeight: 56
+    readonly property int maxWidth: mediaWidth
+    readonly property int maxHeight: mediaHeight
 
-    // Bind size to the background's visual size
-    width: background.width
-    height: background.height
+    readonly property string effectiveState: notchRoot.showNotifications && notificationMonitor.activeNotificationsCount > 0
+        ? "notification"
+        : (notchRoot.hovered && notchRoot.notchState === "idle" ? "hovered" : notchRoot.notchState)
+
+    NotificationManager.Notifications {
+        id: notificationMonitor
+
+        limit: 1
+        showExpired: false
+        showDismissed: false
+        showNotifications: true
+        showJobs: true
+        sortMode: NotificationManager.Notifications.SortByDate
+        sortOrder: Qt.DescendingOrder
+        groupMode: NotificationManager.Notifications.GroupApplicationsFlat
+        groupLimit: 1
+        expandUnread: true
+    }
+
+    function cycleState() {
+        const states = notchRoot.availableStates();
+        const index = states.indexOf(notchRoot.notchState);
+        notchRoot.notchState = states[(index + 1) % states.length];
+    }
+
+    function syncNotificationState() {
+        if (!notchRoot.showNotifications) {
+            return;
+        }
+
+        if (notificationMonitor.activeNotificationsCount > 0) {
+            if (notchRoot.notchState !== "notification") {
+                notchRoot.previousNonNotificationState = notchRoot.notchState;
+                notchRoot.notchState = "notification";
+            }
+        } else if (notchRoot.notchState === "notification") {
+            notchRoot.notchState = notchRoot.previousNonNotificationState || "idle";
+        }
+    }
+
+    function availableStates() {
+        const states = ["idle"];
+        if (notchRoot.showBattery || notchRoot.showNetwork) {
+            states.push("expanded");
+        }
+        if (notchRoot.showMedia) {
+            states.push("media");
+        }
+        if (notchRoot.showNotifications) {
+            states.push("notification");
+        }
+        return states;
+    }
+
+    width: maxWidth
+    height: maxHeight
+
+    Component.onCompleted: {
+        if (parent) {
+            x = Math.max(0, (parent.width - width) / 2)
+            y = 10
+        }
+        syncNotificationState();
+    }
+
+    Connections {
+        target: notificationMonitor
+        function onActiveNotificationsCountChanged() {
+            notchRoot.syncNotificationState();
+        }
+    }
 
     Rectangle {
         id: background
+        anchors.horizontalCenter: parent.horizontalCenter
+        anchors.top: parent.top
         
         // Notch styling
-        color: Qt.rgba(0.05, 0.05, 0.05, 0.90) // Dark glassy background
+        color: Qt.rgba(0.05, 0.05, 0.05, notchRoot.notchOpacity)
         radius: height / 2 // Fully rounded pill
         border.color: Qt.rgba(1, 1, 1, 0.15)
         border.width: 1
         clip: true // Prevent child items from spilling during transitions
+
+        MouseArea {
+            anchors.fill: parent
+            hoverEnabled: true
+            acceptedButtons: Qt.LeftButton
+            preventStealing: true
+            drag.target: notchRoot
+            drag.axis: Drag.XAndYAxis
+            drag.minimumX: 0
+            drag.minimumY: 0
+            drag.maximumX: parent ? Math.max(0, parent.width - notchRoot.width) : 0
+            drag.maximumY: parent ? Math.max(0, parent.height - notchRoot.height) : 0
+
+            onEntered: notchRoot.hovered = true
+            onExited: notchRoot.hovered = false
+
+            onClicked: notchRoot.cycleState()
+        }
         
-        state: notchRoot.notchState
+        state: notchRoot.effectiveState
 
         // Define exact visual states for the Notch
         states: [
             State {
                 name: "idle"
-                PropertyChanges { target: background; width: 60; height: 32 }
+                PropertyChanges { target: background; width: notchRoot.idleWidth; height: notchRoot.idleHeight }
+                PropertyChanges { target: idleView; opacity: 1; visible: true }
+                PropertyChanges { target: expandedView; opacity: 0; visible: false }
+                PropertyChanges { target: mediaView; opacity: 0; visible: false }
+                PropertyChanges { target: notifView; opacity: 0; visible: false }
+            },
+            State {
+                name: "hovered"
+                PropertyChanges { target: background; width: notchRoot.hoverWidth; height: notchRoot.hoverHeight }
                 PropertyChanges { target: idleView; opacity: 1; visible: true }
                 PropertyChanges { target: expandedView; opacity: 0; visible: false }
                 PropertyChanges { target: mediaView; opacity: 0; visible: false }
@@ -42,7 +158,7 @@ Item {
             },
             State {
                 name: "expanded"
-                PropertyChanges { target: background; width: 320; height: 48 }
+                PropertyChanges { target: background; width: notchRoot.expandedWidth; height: notchRoot.expandedHeight }
                 PropertyChanges { target: idleView; opacity: 0; visible: false }
                 PropertyChanges { target: expandedView; opacity: 1; visible: true }
                 PropertyChanges { target: mediaView; opacity: 0; visible: false }
@@ -50,7 +166,7 @@ Item {
             },
             State {
                 name: "media"
-                PropertyChanges { target: background; width: 360; height: 110 }
+                PropertyChanges { target: background; width: notchRoot.mediaWidth; height: notchRoot.mediaHeight }
                 PropertyChanges { target: idleView; opacity: 0; visible: false }
                 PropertyChanges { target: expandedView; opacity: 0; visible: false }
                 PropertyChanges { target: mediaView; opacity: 1; visible: true }
@@ -58,7 +174,7 @@ Item {
             },
             State {
                 name: "notification"
-                PropertyChanges { target: background; width: 280; height: 56 }
+                PropertyChanges { target: background; width: notchRoot.notificationWidth; height: notchRoot.notificationHeight }
                 PropertyChanges { target: idleView; opacity: 0; visible: false }
                 PropertyChanges { target: expandedView; opacity: 0; visible: false }
                 PropertyChanges { target: mediaView; opacity: 0; visible: false }
@@ -111,9 +227,15 @@ Item {
                 anchors.fill: parent
                 anchors.leftMargin: 12
                 anchors.rightMargin: 12
-                Battery {}
-                Item { Layout.fillWidth: true } // Spacer
-                Network {}
+                Battery {
+                    visible: notchRoot.showBattery
+                }
+                Item {
+                    Layout.fillWidth: notchRoot.showBattery && notchRoot.showNetwork
+                }
+                Network {
+                    visible: notchRoot.showNetwork
+                }
             }
         }
 
@@ -122,7 +244,10 @@ Item {
             id: mediaView
             anchors.centerIn: parent
             width: 320; height: 90
-            Media {}
+            visible: notchRoot.showMedia
+            Media {
+                visible: notchRoot.showMedia
+            }
         }
 
         // 4. Notification View
@@ -130,7 +255,10 @@ Item {
             id: notifView
             anchors.centerIn: parent
             width: 250; height: 40
-            Notification {}
+            visible: notchRoot.showNotifications
+            Notification {
+                visible: notchRoot.showNotifications
+            }
         }
     }
 }
