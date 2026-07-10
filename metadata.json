@@ -1,0 +1,21 @@
+{
+    "KPlugin": {
+        "Id": "org.kde.plasma.notched",
+        "Name": "Notched",
+        "Description": "A floating, animated top screen system hub.",
+        "Icon": "preferences-desktop-display",
+        "Category": "Windows and Tasks",
+        "Version": "1.0",
+        "License": "GPL-3.0+",
+        "Website": "https://github.com/taqsblaze/notched",
+        "Authors": [
+            {
+                "Name": "Tanaka CHinengundu",
+                "Email": "tanaka@openproject.co.zw"
+            }
+        ]
+    },
+    "X-Plasma-API-Minimum-Version": "6.0",
+    "X-Plasma-MainScript": "ui/main.qml",
+    "KPackageStructure": "Plasma/Applet"
+}

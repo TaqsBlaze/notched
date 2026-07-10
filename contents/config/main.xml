@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<kcfg xmlns="http://www.kde.org/standards/kcfg/1.0"
+      xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+      xsi:schemaLocation="http://www.kde.org/standards/kcfg/1.0
+      http://www.kde.org/standards/kcfg/1.0/kcfg.xsd" >
+  <kcfgfile name=""/>
+  <group name="General">
+    <entry name="showBattery" type="Bool">
+      <default>true</default>
+      <label>Enable Battery Status</label>
+    </entry>
+    <entry name="showMedia" type="Bool">
+      <default>true</default>
+      <label>Enable Media Player Integration</label>
+    </entry>
+    <entry name="showNetwork" type="Bool">
+      <default>true</default>
+      <label>Enable Network Status</label>
+    </entry>
+    <entry name="showNotifications" type="Bool">
+      <default>true</default>
+      <label>Enable Notifications</label>
+    </entry>
+  </group>
+  <group name="Appearance">
+    <entry name="notchOpacity" type="Double">
+      <default>0.85</default>
+      <label>Notch Background Opacity</label>
+    </entry>
+  </group>
+</kcfg>
