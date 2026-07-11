@@ -4,6 +4,7 @@ import QtQuick.Layouts
 import org.kde.kirigami as Kirigami
 import org.kde.plasma.components as PlasmaComponents
 import org.kde.plasma.private.battery
+import org.kde.plasma.private.batterymonitor
 
 RowLayout {
     id: root
@@ -14,10 +15,15 @@ RowLayout {
         id: batteryModel
     }
 
+    PowerProfilesControl {
+        id: powerProfiles
+    }
+
     readonly property bool hasBattery: batteryModel.hasBatteries
     readonly property bool pluggedIn: batteryModel.pluggedIn
     readonly property bool charging: pluggedIn && batteryModel.state === BatteryControlModel.Charging
-    readonly property bool lowBattery: hasBattery && batteryModel.percent <= 15 && !pluggedIn
+    readonly property bool batterySaverActive: powerProfiles.isPowerProfileDaemonInstalled
+        && powerProfiles.activeProfile === "power-saver"
     readonly property string percentText: hasBattery ? i18n("%1%", batteryModel.percent) : i18n("No battery")
     readonly property string iconName: {
         if (!hasBattery) {
@@ -57,16 +63,40 @@ RowLayout {
         return baseName;
     }
 
+    readonly property string iconColor: {
+        if (batterySaverActive) {
+            return "#f59e0b";
+        }
+
+        if (!hasBattery) {
+            return "white";
+        }
+
+        const percent = batteryModel.percent;
+        if (percent > 60) {
+            return "#2bef73";
+        }
+        if (percent > 40) {
+            return "#facc15";
+        }
+        if (percent > 20) {
+            return "#fb923c";
+        }
+        if (percent > 5) {
+            return "#ef4444";
+        }
+        return "#b91c1c";
+    }
+
     Kirigami.Icon {
         implicitWidth: 20
         implicitHeight: 20
-        source: root.lowBattery ? "battery-caution" : root.iconName
-        color: root.lowBattery ? "#f59e0b" : (root.charging ? "#2bef73" : "white")
+        source: root.iconName
+        color: root.iconColor
     }
 
     PlasmaComponents.Label {
-        anchors.centerIn: parent
-        text: root.charging ? i18n("⚡ %1", root.percentText) : root.lowBattery ? i18n("⚠ %1", root.percentText) : root.percentText
+        text: root.charging ? i18n("⚡ %1", root.percentText) : root.percentText
         color: "white"
         font.pixelSize: 14
         font.weight: Font.DemiBold

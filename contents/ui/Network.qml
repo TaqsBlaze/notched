@@ -23,19 +23,49 @@ RowLayout {
         id: networkStatus
     }
 
+    PlasmaNM.NetworkModel {
+        id: networkModel
+    }
+
     PlasmaNM.ConnectionIcon {
         id: connectionIconProvider
         connectivity: networkStatus.connectivity
     }
 
     readonly property bool offline: networkStatus.connectivity === NMQt.NetworkManager.Disconnected
-    readonly property bool limited: networkStatus.connectivity === NMQt.NetworkManager.Limited
+    readonly property bool limited: networkStatus.connectivity === NMQt.NetworkManager.Portal
+        || networkStatus.connectivity === NMQt.NetworkManager.Limited
+    readonly property bool greatConnection: networkStatus.connectivity === NMQt.NetworkManager.Full
+    property string activeWirelessName: ""
+
+    function refreshActiveWirelessName() {
+        let name = "";
+
+        for (let i = 0; i < networkInstantiator.count; ++i) {
+            const entry = networkInstantiator.objectAt(i);
+            if (!entry) {
+                continue;
+            }
+
+            if (entry.entryType === PlasmaNM.Enums.Wireless
+                && entry.entryConnectionState === PlasmaNM.Enums.Activated) {
+                name = entry.entrySsid || entry.entryName || "";
+                break;
+            }
+        }
+
+        root.activeWirelessName = name;
+    }
     readonly property string connectionText: {
         if (offline) {
             return i18n("Offline");
         }
 
-        if (networkStatus.activeConnections.length > 0) {
+        if (root.activeWirelessName !== "") {
+            return i18n("Wi-Fi: \"%1\"", root.activeWirelessName);
+        }
+
+        if (networkStatus.activeConnections && networkStatus.activeConnections.length > 0) {
             return networkStatus.activeConnections;
         }
 
@@ -54,15 +84,31 @@ RowLayout {
         return base;
     }
 
+    Component.onCompleted: root.refreshActiveWirelessName()
+
+    Instantiator {
+        id: networkInstantiator
+        model: networkModel
+        delegate: QtObject {
+            readonly property string entryName: name || ""
+            readonly property string entrySsid: ssid || ""
+            readonly property int entryConnectionState: connectionState
+            readonly property int entryType: type
+        }
+
+        onObjectAdded: root.refreshActiveWirelessName()
+        onObjectRemoved: root.refreshActiveWirelessName()
+        onCountChanged: root.refreshActiveWirelessName()
+    }
+
     Kirigami.Icon {
         implicitWidth: 20
         implicitHeight: 20
         source: root.iconName
-        color: root.offline ? "#f62323" : (root.limited ? "#f59e0b" : "#81f354")
+        color: root.offline ? "#f62323" : (root.limited ? "#f59e0b" : (root.greatConnection ? "#2bef73" : "#81f354"))
     }
 
     PlasmaComponents.Label {
-        anchors.centerIn: parent
         text: root.connectionText
         color: "white"
         font.pixelSize: 14

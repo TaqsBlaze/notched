@@ -70,14 +70,18 @@ Item {
                 notchRoot.previousNonNotificationState = notchRoot.notchState;
                 notchRoot.notchState = "notification";
             }
-            raiseAboveWindows();
+            Qt.callLater(raiseAboveWindows);
         } else if (notchRoot.notchState === "notification") {
+            if (Window.window) {
+                Window.window.flags = Window.window.flags & ~Qt.WindowStaysOnTopHint;
+            }
             notchRoot.notchState = notchRoot.previousNonNotificationState || "idle";
         }
     }
 
     function raiseAboveWindows() {
         if (Window.window) {
+            Window.window.flags = Window.window.flags | Qt.WindowStaysOnTopHint;
             Window.window.raise();
             Window.window.requestActivate();
         }
@@ -236,14 +240,22 @@ Item {
                 anchors.fill: parent
                 anchors.leftMargin: 12
                 anchors.rightMargin: 12
+                Item {
+                    Layout.fillWidth: true
+                }
                 Battery {
                     visible: notchRoot.showBattery
+                    Layout.alignment: Qt.AlignVCenter
                 }
                 Item {
                     Layout.fillWidth: notchRoot.showBattery && notchRoot.showNetwork
                 }
                 Network {
                     visible: notchRoot.showNetwork
+                    Layout.alignment: Qt.AlignVCenter
+                }
+                Item {
+                    Layout.fillWidth: true
                 }
             }
         }
