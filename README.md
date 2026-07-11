@@ -8,8 +8,8 @@ It is designed to feel native to Plasma while remaining a standalone widget.
 
 ## Current features
 
-- Floating pill-shaped notch UI
-- Centered top-screen placement by default
+- Floating pill shaped notch UI
+- Centered top screen placement by default
 - Hover expansion animation
 - Drag to reposition
 - Battery status integration
