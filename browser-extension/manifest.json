@@ -1,0 +1,11 @@
+{
+  "manifest_version": 2,
+  "name": "Notched Browser Bridge",
+  "version": "1.0.0",
+  "description": "Show LinkedIn unread badges in the KDE Notched widget and return to the exact tab on click.",
+  "browser_specific_settings": {"gecko": {"id": "browser-bridge@notched.local", "strict_min_version": "115.0"}},
+  "permissions": ["nativeMessaging", "https://www.linkedin.com/*", "https://linkedin.com/*"],
+  "background": {"scripts": ["background.js"], "persistent": true},
+  "content_scripts": [{"matches": ["https://www.linkedin.com/*", "https://linkedin.com/*"], "js": ["badges.js", "content.js"], "run_at": "document_idle"}],
+  "icons": {"32": "linkedin.svg"}
+}

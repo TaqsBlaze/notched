@@ -2,6 +2,8 @@ import QtQuick
 import QtQuick.Layouts
 import QtQuick.Window
 import org.kde.notificationmanager as NotificationManager
+import org.kde.plasma.core as PlasmaCore
+import org.kde.kitemmodels as KItemModels
 
 Item {
     id: notchRoot
@@ -14,6 +16,9 @@ Item {
     property bool showNetwork: true
     property bool showNotifications: true
     property real notchOpacity: 0.85
+    property bool notificationHistoryOpen: false
+    readonly property int uncheckedNotificationsCount: notificationHistory.count
+    readonly property var displayedNotifications: notificationHistoryOpen ? notificationHistory : activeNotifications
     property string previousNonNotificationState: "idle"
     // Keep animation timing and easing local so Notch.qml is self-contained.
     property int durationStandard: 400
@@ -32,58 +37,142 @@ Item {
     readonly property int hoverHeight: 36
     readonly property int expandedHeight: 48
     readonly property int mediaHeight: 110
-    readonly property int maxWidth: mediaWidth
-    readonly property int maxHeight: mediaHeight
+    readonly property int maxWidth: Math.max(mediaWidth, background.width)
+    readonly property int maxHeight: Math.max(mediaHeight, background.height)
 
-    readonly property string effectiveState: notchRoot.showNotifications && notificationMonitor.activeNotificationsCount > 0
+    readonly property string effectiveState: notchRoot.showNotifications && (notchRoot.notificationHistoryOpen || activeNotifications.count > 0)
         ? "notification"
         : (notchRoot.hovered && notchRoot.notchState === "idle" ? "hovered" : notchRoot.notchState)
 
     NotificationManager.Notifications {
         id: notificationMonitor
 
-        limit: 1
-        showExpired: false
+        window: notificationPopup
+        limit: 0
+        showExpired: true
         showDismissed: false
         showNotifications: true
-        showJobs: true
+        showJobs: false
         sortMode: NotificationManager.Notifications.SortByDate
         sortOrder: Qt.DescendingOrder
-        groupMode: NotificationManager.Notifications.GroupApplicationsFlat
-        groupLimit: 1
-        expandUnread: true
+        groupMode: NotificationManager.Notifications.GroupDisabled
     }
+
+    KItemModels.KSortFilterProxyModel {
+        id: notificationHistory
+        sourceModel: notificationMonitor
+        filterRoleName: "read"
+        filterRegularExpression: /^false$/
+    }
+
+    KItemModels.KSortFilterProxyModel {
+        id: activeNotifications
+        sourceModel: notificationHistory
+        filterRoleName: "expired"
+        filterRegularExpression: /^false$/
+    }
+
+    function sourceNotificationIndex(row) {
+        const idx = notchRoot.displayedNotifications.index(row, 0);
+        return notificationHistory.mapToSource(notchRoot.notificationHistoryOpen ? idx : activeNotifications.mapToSource(idx));
+    }
+
+    function checkNotification(row) {
+        const idx = sourceNotificationIndex(row);
+        if (idx.valid) {
+            notificationMonitor.setData(idx, true, NotificationManager.Notifications.ReadRole);
+        }
+    }
+
+    function activateNotification(row) {
+        const idx = sourceNotificationIndex(row);
+        if (!idx.valid || !notificationMonitor.data(idx, NotificationManager.Notifications.HasDefaultActionRole)) {
+            return;
+        }
+        const persistent = notificationMonitor.makePersistentModelIndex(idx);
+        const resident = notificationMonitor.data(idx, NotificationManager.Notifications.ResidentRole);
+        notificationMonitor.invokeDefaultAction(idx, resident
+            ? NotificationManager.Notifications.None : NotificationManager.Notifications.Close);
+        if (persistent.valid) {
+            notificationMonitor.setData(persistent, true, NotificationManager.Notifications.ReadRole);
+        }
+    }
+
+    function hideNotifications() {
+        // Auto-hide preserves unchecked entries and their sender's Open action.
+        // Marking expired here does not send NotificationClosed to the sender.
+        for (let row = activeNotifications.count - 1; row >= 0; --row) {
+            const idx = notificationHistory.mapToSource(activeNotifications.mapToSource(activeNotifications.index(row, 0)));
+            notificationMonitor.setData(idx, true, NotificationManager.Notifications.ExpiredRole);
+        }
+        syncNotificationState();
+    }
+
+    function clearNotifications() {
+        for (let row = notificationHistory.count - 1; row >= 0; --row) {
+            const idx = notificationHistory.mapToSource(notificationHistory.index(row, 0));
+            const persistent = notificationMonitor.makePersistentModelIndex(idx);
+            notificationMonitor.setData(idx, true, NotificationManager.Notifications.ReadRole);
+            if (persistent.valid) {
+                notificationMonitor.close(persistent);
+            }
+        }
+        syncNotificationState();
+    }
+
+    function closeNotificationHistory() {
+        notchRoot.notificationHistoryOpen = false;
+        hideNotifications();
+        notchRoot.notchState = notchRoot.previousNonNotificationState || "idle";
+    }
+
+    onShowNotificationsChanged: Qt.callLater(syncNotificationState)
 
     function cycleState() {
         const states = notchRoot.availableStates();
-        const index = states.indexOf(notchRoot.notchState);
-        notchRoot.notchState = states[(index + 1) % states.length];
+        const current = notchRoot.notificationHistoryOpen ? "notification" : notchRoot.notchState;
+        const index = states.indexOf(current);
+        const next = states[(index + 1) % states.length];
+        if (next === "notification") {
+            notchRoot.previousNonNotificationState = current;
+            notchRoot.notificationHistoryOpen = true;
+        } else {
+            notchRoot.notificationHistoryOpen = false;
+        }
+        notchRoot.notchState = next;
     }
 
     function syncNotificationState() {
         if (!notchRoot.showNotifications) {
+            notchRoot.notificationHistoryOpen = false;
+            if (notchRoot.notchState === "notification") {
+                notchRoot.notchState = notchRoot.previousNonNotificationState || "idle";
+            }
             return;
         }
-
-        if (notificationMonitor.activeNotificationsCount > 0) {
+        if (notchRoot.notificationHistoryOpen) {
+            notchRoot.notchState = "notification";
+        } else if (activeNotifications.count > 0) {
             if (notchRoot.notchState !== "notification") {
                 notchRoot.previousNonNotificationState = notchRoot.notchState;
                 notchRoot.notchState = "notification";
             }
             Qt.callLater(raiseAboveWindows);
         } else if (notchRoot.notchState === "notification") {
-            if (Window.window) {
-                Window.window.flags = Window.window.flags & ~Qt.WindowStaysOnTopHint;
-            }
             notchRoot.notchState = notchRoot.previousNonNotificationState || "idle";
         }
     }
 
+    function positionNotification() {
+        const point = notchRoot.mapToGlobal((notchRoot.width - notificationPopup.width) / 2, 0);
+        notificationPopup.x = point.x;
+        notificationPopup.y = point.y;
+    }
+
     function raiseAboveWindows() {
-        if (Window.window) {
-            Window.window.flags = Window.window.flags | Qt.WindowStaysOnTopHint;
-            Window.window.raise();
-            Window.window.requestActivate();
+        if (notificationPopup.visible) {
+            positionNotification();
+            notificationPopup.raise();
         }
     }
 
@@ -113,20 +202,21 @@ Item {
     }
 
     Connections {
-        target: notificationMonitor
-        function onActiveNotificationsCountChanged() {
-            notchRoot.syncNotificationState();
+        target: activeNotifications
+        function onRowCountChanged() {
+            Qt.callLater(notchRoot.syncNotificationState);
         }
     }
 
     Rectangle {
         id: background
+        visible: notchRoot.effectiveState !== "notification"
         anchors.horizontalCenter: parent.horizontalCenter
         anchors.top: parent.top
         
         // Notch styling
         color: Qt.rgba(0.05, 0.05, 0.05, notchRoot.notchOpacity)
-        radius: height / 2 // Fully rounded pill
+        radius: notchRoot.effectiveState === "notification" ? Math.min(24, height / 2) : height / 2
         border.color: Qt.rgba(1, 1, 1, 0.15)
         border.width: 1
         clip: true // Prevent child items from spilling during transitions
@@ -135,7 +225,7 @@ Item {
             anchors.fill: parent
             hoverEnabled: true
             acceptedButtons: Qt.LeftButton
-            preventStealing: true
+            preventStealing: notchRoot.effectiveState !== "notification"
             drag.target: notchRoot
             drag.axis: Drag.XAndYAxis
             drag.minimumX: 0
@@ -224,10 +314,21 @@ Item {
             id: idleView
             anchors.centerIn: parent
             width: 90; height: 35
-            Rectangle {
-                width: 8; height: 8; radius: 4
-                color: "#3df140" // Green indicator 
+            Row {
                 anchors.centerIn: parent
+                spacing: 6
+                Rectangle {
+                    width: 8; height: 8; radius: 4
+                    anchors.verticalCenter: parent.verticalCenter
+                    color: notchRoot.uncheckedNotificationsCount > 0 ? "#60a5fa" : "#3df140"
+                }
+                Text {
+                    visible: notchRoot.uncheckedNotificationsCount > 0
+                    text: notchRoot.uncheckedNotificationsCount > 99 ? "99+" : notchRoot.uncheckedNotificationsCount
+                    color: "white"
+                    font.pixelSize: 11
+                    font.weight: Font.DemiBold
+                }
             }
         }
 
@@ -271,20 +372,58 @@ Item {
             }
         }
 
-        // 4. Notification View
+        // Retain the notification dimensions during the notch's state transition.
         Item {
             id: notifView
-            anchors.centerIn: parent
             implicitWidth: notification.implicitWidth
             implicitHeight: notification.implicitHeight
-            visible: notchRoot.showNotifications
+        }
+    }
+
+    // A desktop containment stays below application windows on Wayland. Give
+    // notifications their own compositor-managed surface instead of raising it.
+    PlasmaCore.Dialog {
+        id: notificationPopup
+        objectName: "notchedNotificationPopup"
+        title: "Notched Notifications"
+        type: PlasmaCore.Dialog.CriticalNotification
+        flags: Qt.FramelessWindowHint | Qt.WindowDoesNotAcceptFocus
+        location: PlasmaCore.Types.Floating
+        backgroundHints: PlasmaCore.Dialog.NoBackground
+        hideOnWindowDeactivate: false
+        visible: notchRoot.showNotifications && notchRoot.effectiveState === "notification"
+        onVisibleChanged: if (visible) Qt.callLater(notchRoot.raiseAboveWindows)
+        onWidthChanged: if (visible) Qt.callLater(notchRoot.positionNotification)
+        onHeightChanged: if (visible) Qt.callLater(notchRoot.positionNotification)
+
+        mainItem: Rectangle {
+            width: notification.implicitWidth
+            height: notification.implicitHeight
+            color: Qt.rgba(0.05, 0.05, 0.05, notchRoot.notchOpacity)
+            radius: 24
+            border.color: Qt.rgba(1, 1, 1, 0.15)
+            border.width: 1
+            clip: true
+
+            MouseArea {
+                anchors.fill: parent
+                enabled: !notification.hasNotification
+                onClicked: notchRoot.cycleState()
+            }
+
             Notification {
                 id: notification
                 anchors.centerIn: parent
-                visible: notchRoot.showNotifications
                 minimumWidth: notchRoot.notificationMinWidth
                 maximumWidth: notchRoot.notificationMaxWidth
-                notificationModel: notificationMonitor
+                notificationModel: notchRoot.displayedNotifications
+                historyMode: notchRoot.notificationHistoryOpen
+                onClearRequested: notchRoot.clearNotifications()
+                onAutoHideRequested: notchRoot.hideNotifications()
+                onHistoryClosed: notchRoot.closeNotificationHistory()
+                onEmptyActivated: notchRoot.cycleState()
+                onNotificationChecked: row => notchRoot.checkNotification(row)
+                onNotificationActivated: row => notchRoot.activateNotification(row)
             }
         }
     }
