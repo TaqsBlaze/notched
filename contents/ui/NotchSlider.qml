@@ -9,6 +9,7 @@ QQC2.Slider {
     implicitHeight: 34
     implicitWidth: 260
     focusPolicy: Qt.StrongFocus
+    hoverEnabled: true
     Accessible.role: Accessible.Slider
     Accessible.description: Math.round(value) + "%"
     background: Rectangle {
@@ -26,6 +27,7 @@ QQC2.Slider {
         }
     }
     handle: Rectangle {
+        id: knob
         x: root.leftPadding + root.visualPosition * (root.availableWidth - width)
         y: root.topPadding + root.availableHeight / 2 - height / 2
         width: 17
@@ -34,5 +36,16 @@ QQC2.Slider {
         color: root.enabled ? NotchStyle.text : NotchStyle.muted
         border.width: root.visualFocus ? 3 : 2
         border.color: root.visualFocus ? NotchStyle.accent : NotchStyle.surface
+        scale: root.enabled && (knobHover.hovered || root.pressed) ? 1.2 : 1
+        Behavior on scale {
+            NumberAnimation {
+                duration: NotchStyle.fast
+                easing.type: Easing.OutCubic
+            }
+        }
+        HoverHandler {
+            id: knobHover
+            enabled: root.enabled
+        }
     }
 }

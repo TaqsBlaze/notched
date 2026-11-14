@@ -95,6 +95,7 @@ Click the idle notch to open the control centre. Click its header or arrow butto
 cycling through views, or **×** to return to idle.
 
 - Adjust brightness independently for each supported display.
+- Slider knobs expand subtly when hovered or dragged.
 - Adjust output volume from 0–100%, mute output or the microphone, and select an
   available audio output device.
 - Check battery percentage, charging state, estimated remaining time, and the

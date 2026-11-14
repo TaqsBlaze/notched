@@ -13,11 +13,13 @@ Item {
     property bool showNetwork: true
     property int maximumHeight: 720
     property string pendingAction: ""
+    readonly property int panelPadding: 16
+    readonly property int sectionSpacing: 16
     signal closed
     signal nextView
 
     implicitWidth: 424
-    implicitHeight: Math.min(maximumHeight, content.implicitHeight + 36)
+    implicitHeight: Math.min(maximumHeight, content.implicitHeight + panelPadding * 2)
     width: implicitWidth
     height: implicitHeight
     onVisibleChanged: if (!visible)
@@ -41,7 +43,7 @@ Item {
         objectName: "controlViewport"
         anchors.fill: parent
         contentWidth: width
-        contentHeight: content.implicitHeight + 36
+        contentHeight: content.implicitHeight + root.panelPadding * 2
         clip: true
         boundsBehavior: Flickable.StopAtBounds
         interactive: contentHeight > height
@@ -56,14 +58,14 @@ Item {
 
         ColumnLayout {
             id: content
-            x: 18
-            y: 18
-            width: parent.width - 36
-            spacing: 14
+            x: root.panelPadding
+            y: root.panelPadding
+            width: parent.width - root.panelPadding * 2
+            spacing: root.sectionSpacing
 
             RowLayout {
                 Layout.fillWidth: true
-                spacing: 10
+                spacing: 8
                 QQC2.AbstractButton {
                     objectName: "controlHeaderButton"
                     Layout.fillWidth: true
@@ -93,19 +95,11 @@ Item {
                                 height: 20
                             }
                         }
-                        ColumnLayout {
-                            spacing: 1
-                            Text {
-                                text: i18n("Control centre")
-                                color: NotchStyle.text
-                                font.pixelSize: 16
-                                font.weight: Font.DemiBold
-                            }
-                            Text {
-                                text: i18n("Display · sound · energy")
-                                color: NotchStyle.muted
-                                font.pixelSize: 10
-                            }
+                        Text {
+                            text: i18n("Control centre")
+                            color: NotchStyle.text
+                            font.pixelSize: 16
+                            font.weight: Font.DemiBold
                         }
                         Item {
                             Layout.fillWidth: true
@@ -125,7 +119,7 @@ Item {
             }
 
             RowLayout {
-                visible: root.showNetwork || root.showBattery
+                visible: root.showNetwork
                 Layout.fillWidth: true
                 spacing: 8
                 Network {
@@ -136,21 +130,6 @@ Item {
                 }
                 Item {
                     Layout.fillWidth: true
-                }
-                RowLayout {
-                    visible: root.showBattery
-                    spacing: 5
-                    NotchIcon {
-                        name: root.controller.pluggedIn ? "plug" : "battery-half"
-                        width: 16
-                        height: 16
-                        color: NotchStyle.muted
-                    }
-                    Text {
-                        text: root.controller.hasBattery ? root.controller.batteryPercent + "%" : i18n("AC")
-                        color: NotchStyle.secondary
-                        font.pixelSize: 11
-                    }
                 }
             }
 
@@ -172,14 +151,21 @@ Item {
                             required property int brightness
                             required property int maxBrightness
                             Layout.fillWidth: true
-                            spacing: 3
+                            spacing: 4
                             RowLayout {
                                 Layout.fillWidth: true
-                                NotchIcon {
-                                    name: "sun"
-                                    width: 19
-                                    height: 19
-                                    color: NotchStyle.accent
+                                spacing: 8
+                                Layout.minimumHeight: 28
+                                Item {
+                                    implicitWidth: 28
+                                    implicitHeight: 28
+                                    NotchIcon {
+                                        anchors.centerIn: parent
+                                        name: "sun"
+                                        width: 19
+                                        height: 19
+                                        color: NotchStyle.accent
+                                    }
                                 }
                                 Text {
                                     text: i18n("Brightness")
@@ -188,7 +174,6 @@ Item {
                                     font.weight: Font.Medium
                                 }
                                 Text {
-                                    visible: label !== ""
                                     text: label
                                     color: NotchStyle.muted
                                     font.pixelSize: 10
@@ -196,6 +181,8 @@ Item {
                                     elide: Text.ElideRight
                                 }
                                 Text {
+                                    Layout.minimumWidth: 44
+                                    horizontalAlignment: Text.AlignRight
                                     text: ControlMath.percent(brightness, maxBrightness) + "%"
                                     color: NotchStyle.secondary
                                     font.pixelSize: 11
@@ -238,9 +225,10 @@ Item {
                     ColumnLayout {
                         visible: root.showVolume
                         Layout.fillWidth: true
-                        spacing: 2
+                        spacing: 4
                         RowLayout {
                             Layout.fillWidth: true
+                            spacing: 8
                             NotchButton {
                                 objectName: "muteButton"
                                 glyph: root.controller.muted ? "mute" : root.controller.volumePercent < 35 ? "volume-low" : "volume"
@@ -261,6 +249,8 @@ Item {
                                 Layout.fillWidth: true
                             }
                             Text {
+                                Layout.minimumWidth: 44
+                                horizontalAlignment: Text.AlignRight
                                 text: !root.controller.audioAvailable ? i18n("Unavailable") : root.controller.muted ? i18n("Muted") : root.controller.volumePercent + "%"
                                 color: NotchStyle.secondary
                                 font.pixelSize: 11
@@ -276,6 +266,7 @@ Item {
                         }
                         RowLayout {
                             Layout.fillWidth: true
+                            spacing: 8
                             NotchIcon {
                                 name: "headphones"
                                 color: NotchStyle.muted
@@ -404,7 +395,7 @@ Item {
                 }
                 RowLayout {
                     Layout.fillWidth: true
-                    spacing: 6
+                    spacing: 8
                     Repeater {
                         model: [
                             {
@@ -453,7 +444,7 @@ Item {
                 RowLayout {
                     visible: root.pendingAction === ""
                     Layout.fillWidth: true
-                    spacing: 6
+                    spacing: 8
                     Repeater {
                         model: [
                             {

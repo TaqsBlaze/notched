@@ -102,6 +102,36 @@ Item {
             compare(controller.calls[0].name, "test-display");
             compare(controller.calls[0].value, 41);
         }
+        function test_sliderKnobsExpandOnlyOnHoverOrDrag() {
+            waitForRendering(panel);
+            for (const name of ["brightnessSlider", "volumeSlider"]) {
+                const slider = findChild(panel, name);
+                const knob = slider.handle;
+                mouseMove(panel, panel.width - 2, 2);
+                tryCompare(knob, "scale", 1);
+                mouseMove(slider, slider.width - 4, slider.height / 2);
+                tryCompare(knob, "scale", 1);
+                const centerX = knob.x + knob.width / 2;
+                const centerY = knob.y + knob.height / 2;
+                const originalValue = slider.value;
+                mouseMove(slider, centerX, centerY);
+                tryCompare(knob, "scale", 1.2);
+                compare(slider.value, originalValue);
+                mousePress(slider, centerX, centerY);
+                mouseMove(slider, centerX + 30, centerY);
+                tryCompare(knob, "scale", 1.2);
+                verify(slider.value > originalValue);
+                mouseRelease(slider, centerX + 30, centerY);
+                mouseMove(panel, panel.width - 2, 2);
+                tryCompare(knob, "scale", 1);
+                controller.brightnessAvailable = false;
+                controller.audioAvailable = false;
+                mouseMove(slider, knob.x + knob.width / 2, centerY);
+                tryCompare(knob, "scale", 1);
+                controller.brightnessAvailable = true;
+                controller.audioAvailable = true;
+            }
+        }
         function test_muteAndMicrophoneAreIndependent() {
             mouseClick(findChild(panel, "muteButton"));
             compare(controller.muted, true);
