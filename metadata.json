@@ -5,7 +5,7 @@
         "Description": "A floating, animated top screen system hub.",
         "Icon": "preferences-desktop-display",
         "Category": "Windows and Tasks",
-        "Version": "1.0",
+        "Version": "1.0.2",
         "License": "GPL-3.0+",
         "Website": "https://github.com/taqsblaze/notched",
         "Authors": [
