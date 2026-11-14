@@ -23,6 +23,8 @@ It is designed to feel native to Plasma while remaining a standalone widget.
 - Optional Firefox bridge for LinkedIn unread badges and exact-tab activation
 - Basic configuration page for feature toggles and opacity
 
+See [FEATURS.md](FEATURS.md) for the implementation checklist and other ideas discussed.
+
 ## Status
 
 This project is under active development. The core widget shell and several live

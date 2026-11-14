@@ -2,3 +2,4 @@
 __pycache__/
 *.pyc
 !browser-extension/README.md
+!FEATURS.md
