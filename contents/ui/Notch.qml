@@ -11,6 +11,12 @@ Item {
     // Expose state property ("idle", "expanded", "media", "notification")
     property string notchState: "idle"
     property bool hovered: false
+    property bool notificationSoundEnabled: true
+    property var notificationSoundOverride: null
+    property bool pendingNotificationSound: false
+    property bool showBrightness: true
+    property bool showVolume: true
+    property bool showPower: true
     property bool showBattery: true
     property bool showMedia: true
     property bool showNetwork: true
@@ -29,16 +35,16 @@ Item {
     property int fadeEasing: Easing.InOutQuad
     readonly property int idleWidth: 60
     readonly property int hoverWidth: 76
-    readonly property int expandedWidth: 320
+    readonly property int expandedWidth: 424
     readonly property int mediaWidth: 360
     readonly property int notificationMinWidth: 308
     readonly property int notificationMaxWidth: 520
     readonly property int idleHeight: 32
     readonly property int hoverHeight: 36
-    readonly property int expandedHeight: 48
+    readonly property int expandedHeight: controlSurface.implicitHeight
     readonly property int mediaHeight: 110
-    readonly property int maxWidth: Math.max(mediaWidth, background.width)
-    readonly property int maxHeight: Math.max(mediaHeight, background.height)
+    readonly property int maxWidth: mediaWidth
+    readonly property int maxHeight: mediaHeight
 
     readonly property string effectiveState: notchRoot.showNotifications && (notchRoot.notificationHistoryOpen || activeNotifications.count > 0)
         ? "notification"
@@ -56,6 +62,31 @@ Item {
         sortMode: NotificationManager.Notifications.SortByDate
         sortOrder: Qt.DescendingOrder
         groupMode: NotificationManager.Notifications.GroupDisabled
+    }
+
+    Loader {
+        id: soundLoader
+        active: notchRoot.notificationSoundEnabled && notchRoot.showNotifications && !notchRoot.notificationSoundOverride
+        source: "NotificationSound.qml"
+        onLoaded: {
+            if (notchRoot.pendingNotificationSound) {
+                notchRoot.pendingNotificationSound = false;
+                notchRoot.playNotificationSound();
+            }
+        }
+    }
+
+    function playNotificationSound() {
+        if (!notchRoot.showNotifications || !notchRoot.notificationSoundEnabled || NotificationManager.Server.inhibited) return;
+        const player = notchRoot.notificationSoundOverride || soundLoader.item;
+        if (player) player.play();
+        else if (soundLoader.status !== Loader.Error) notchRoot.pendingNotificationSound = true;
+    }
+
+    Connections {
+        target: NotificationManager.Server
+        function onNotificationAdded() { notchRoot.playNotificationSound(); }
+        function onNotificationReplaced() { notchRoot.playNotificationSound(); }
     }
 
     KItemModels.KSortFilterProxyModel {
@@ -126,7 +157,11 @@ Item {
         notchRoot.notchState = notchRoot.previousNonNotificationState || "idle";
     }
 
-    onShowNotificationsChanged: Qt.callLater(syncNotificationState)
+    onNotificationSoundEnabledChanged: if (!notificationSoundEnabled) pendingNotificationSound = false
+    onShowNotificationsChanged: {
+        if (!showNotifications) pendingNotificationSound = false;
+        Qt.callLater(syncNotificationState);
+    }
 
     function cycleState() {
         const states = notchRoot.availableStates();
@@ -178,7 +213,7 @@ Item {
 
     function availableStates() {
         const states = ["idle"];
-        if (notchRoot.showBattery || notchRoot.showNetwork) {
+        if (notchRoot.showBattery || notchRoot.showNetwork || notchRoot.showBrightness || notchRoot.showVolume || notchRoot.showPower) {
             states.push("expanded");
         }
         if (notchRoot.showMedia) {
@@ -210,14 +245,14 @@ Item {
 
     Rectangle {
         id: background
-        visible: notchRoot.effectiveState !== "notification"
+        visible: notchRoot.effectiveState !== "notification" && notchRoot.effectiveState !== "expanded"
         anchors.horizontalCenter: parent.horizontalCenter
         anchors.top: parent.top
         
         // Notch styling
-        color: Qt.rgba(0.05, 0.05, 0.05, notchRoot.notchOpacity)
+        color: Qt.rgba(NotchStyle.canvas.r, NotchStyle.canvas.g, NotchStyle.canvas.b, notchRoot.notchOpacity)
         radius: notchRoot.effectiveState === "notification" ? Math.min(24, height / 2) : height / 2
-        border.color: Qt.rgba(1, 1, 1, 0.15)
+        border.color: NotchStyle.border
         border.width: 1
         clip: true // Prevent child items from spilling during transitions
 
@@ -233,8 +268,10 @@ Item {
             drag.maximumX: parent ? Math.max(0, parent.width - notchRoot.width) : 0
             drag.maximumY: parent ? Math.max(0, parent.height - notchRoot.height) : 0
 
-            onEntered: notchRoot.hovered = true
-            onExited: notchRoot.hovered = false
+            // Defer hover updates: changing states can hide this MouseArea
+            // while effectiveState is still being evaluated.
+            function syncHover() { notchRoot.hovered = containsMouse; }
+            onContainsMouseChanged: Qt.callLater(syncHover)
 
             onClicked: notchRoot.cycleState()
         }
@@ -320,46 +357,28 @@ Item {
                 Rectangle {
                     width: 8; height: 8; radius: 4
                     anchors.verticalCenter: parent.verticalCenter
-                    color: notchRoot.uncheckedNotificationsCount > 0 ? "#60a5fa" : "#3df140"
+                    visible: notchRoot.uncheckedNotificationsCount === 0
+                    color: NotchStyle.success
+                }
+                NotchIcon {
+                    visible: notchRoot.uncheckedNotificationsCount > 0
+                    name: "bell"
+                    width: 14; height: 14
+                    color: NotchStyle.accent
+                    anchors.verticalCenter: parent.verticalCenter
                 }
                 Text {
                     visible: notchRoot.uncheckedNotificationsCount > 0
                     text: notchRoot.uncheckedNotificationsCount > 99 ? "99+" : notchRoot.uncheckedNotificationsCount
-                    color: "white"
+                    color: NotchStyle.text
                     font.pixelSize: 11
                     font.weight: Font.DemiBold
                 }
             }
         }
 
-        // 2. Expanded (System) View
-        Item {
-            id: expandedView
-            anchors.centerIn: parent
-            width: 280; height: 40
-            RowLayout {
-                anchors.fill: parent
-                anchors.leftMargin: 12
-                anchors.rightMargin: 12
-                Item {
-                    Layout.fillWidth: true
-                }
-                Battery {
-                    visible: notchRoot.showBattery
-                    Layout.alignment: Qt.AlignVCenter
-                }
-                Item {
-                    Layout.fillWidth: notchRoot.showBattery && notchRoot.showNetwork
-                }
-                Network {
-                    visible: notchRoot.showNetwork
-                    Layout.alignment: Qt.AlignVCenter
-                }
-                Item {
-                    Layout.fillWidth: true
-                }
-            }
-        }
+        // The system controls have their own interactive floating surface.
+        Item { id: expandedView }
 
         // 3. Media View
         Item {
@@ -377,6 +396,72 @@ Item {
             id: notifView
             implicitWidth: notification.implicitWidth
             implicitHeight: notification.implicitHeight
+        }
+    }
+
+    Loader {
+        id: controllerLoader
+        active: notchRoot.showBrightness || notchRoot.showVolume || notchRoot.showBattery || notchRoot.showPower || notchRoot.showNetwork
+        source: "SystemController.qml"
+    }
+
+    PlasmaCore.Dialog {
+        id: controlsPopup
+        objectName: "notchedControlPopup"
+        title: "Notched Controls"
+        type: PlasmaCore.Dialog.AppletPopup
+        flags: Qt.FramelessWindowHint | Qt.WindowStaysOnTopHint
+        location: PlasmaCore.Types.Floating
+        backgroundHints: PlasmaCore.Dialog.NoBackground
+        hideOnWindowDeactivate: false
+        visible: notchRoot.effectiveState === "expanded"
+        function positionControls() {
+            const point = notchRoot.mapToGlobal((notchRoot.width - width) / 2, 0);
+            x = Math.max(Screen.virtualX, Math.min(point.x, Screen.virtualX + Screen.width - width));
+            y = Math.max(Screen.virtualY, Math.min(point.y, Screen.virtualY + Screen.height - height));
+        }
+        onVisibleChanged: if (visible) Qt.callLater(positionControls)
+        onWidthChanged: if (visible) Qt.callLater(positionControls)
+        onHeightChanged: if (visible) Qt.callLater(positionControls)
+        mainItem: Rectangle {
+            id: controlSurface
+            implicitWidth: Math.min(424, Math.max(300, controlsPopup.Screen.width - 24))
+            implicitHeight: controlLoader.item ? controlLoader.item.implicitHeight : 140
+            width: implicitWidth
+            height: implicitHeight
+            radius: NotchStyle.radius
+            color: NotchStyle.canvas
+            border.width: 1
+            border.color: NotchStyle.border
+            clip: true
+            Column {
+                anchors.centerIn: parent
+                visible: controllerLoader.status === Loader.Error
+                spacing: 8
+                Text { anchors.horizontalCenter: parent.horizontalCenter; text: i18n("Controls unavailable"); color: NotchStyle.text; font.pixelSize: 14 }
+                NotchButton { anchors.horizontalCenter: parent.horizontalCenter; glyph: "close"; text: i18n("Close controls"); onClicked: notchRoot.notchState = "idle" }
+            }
+            Loader {
+                id: controlLoader
+                anchors.fill: parent
+                active: controllerLoader.status === Loader.Ready
+                sourceComponent: Component {
+                    ControlCenter {
+                        controller: controllerLoader.item
+                        maximumHeight: Math.max(240, controlsPopup.Screen.height - 24)
+                        showBrightness: notchRoot.showBrightness
+                        showVolume: notchRoot.showVolume
+                        showPower: notchRoot.showPower
+                        showBattery: notchRoot.showBattery
+                        showNetwork: notchRoot.showNetwork
+                        onNextView: notchRoot.cycleState()
+                        onClosed: {
+                            notchRoot.notchState = "idle";
+                            if (notchRoot.previousNonNotificationState === "expanded") notchRoot.previousNonNotificationState = "idle";
+                        }
+                    }
+                }
+            }
         }
     }
 
@@ -399,9 +484,9 @@ Item {
         mainItem: Rectangle {
             width: notification.implicitWidth
             height: notification.implicitHeight
-            color: Qt.rgba(0.05, 0.05, 0.05, notchRoot.notchOpacity)
+            color: Qt.rgba(NotchStyle.canvas.r, NotchStyle.canvas.g, NotchStyle.canvas.b, notchRoot.notchOpacity)
             radius: 24
-            border.color: Qt.rgba(1, 1, 1, 0.15)
+            border.color: NotchStyle.border
             border.width: 1
             clip: true
 

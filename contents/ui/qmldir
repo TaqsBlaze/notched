@@ -1,0 +1,14 @@
+singleton NotchStyle 1.0 NotchStyle.qml
+Battery 1.0 Battery.qml
+ConfigGeneral 1.0 ConfigGeneral.qml
+ControlCenter 1.0 ControlCenter.qml
+Media 1.0 Media.qml
+Network 1.0 Network.qml
+Notch 1.0 Notch.qml
+NotchButton 1.0 NotchButton.qml
+NotchIcon 1.0 NotchIcon.qml
+NotchSlider 1.0 NotchSlider.qml
+Notification 1.0 Notification.qml
+NotificationSound 1.0 NotificationSound.qml
+SystemController 1.0 SystemController.qml
+main 1.0 main.qml

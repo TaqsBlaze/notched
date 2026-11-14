@@ -11,6 +11,7 @@ commitments.
 | ✅ | Scrollable notifications | Bounded list with a scrollbar and wrapped text. |
 | ✅ | Clear button | Clear all removes unchecked notifications from the notch. |
 | ✅ | Automatic popup clearing | Popups hide after 10 seconds without new updates; unchecked history is retained. |
+| ✅ | Notification sound | Bundled chime plays for new and updated notifications; respects Do Not Disturb and a sound toggle, without replaying history. |
 | ✅ | Pause while hovered | Hovering pauses the popup timer. |
 | ✅ | Unchecked notification history | Switching to the notification view shows unchecked entries still retained by KDE and their sending applications. |
 | ✅ | Mark individual notifications checked | The check button removes an entry from the unchecked list without opening it. |
@@ -20,6 +21,25 @@ commitments.
 | ✅ | Notifications above application windows | A separate KWin critical-notification surface keeps alerts above applications without stealing keyboard focus. |
 | ✅ | Open notifications when clicked | Invokes the sender’s default action when one is available and marks the entry checked. |
 | ✅ | Return to the previous view | Auto-hiding or closing the notification panel restores the previous notch view. |
+
+## System controls and icon design
+
+| Status | Feature | Current behavior / scope |
+| --- | --- | --- |
+| ✅ | Brightness controls | Independent sliders for supported displays, synchronized with KDE brightness changes. |
+| ✅ | Volume controls | Output volume from 0–100%, with a separate mute button. |
+| ✅ | Microphone mute | Mute or unmute the preferred input independently from output audio. |
+| ✅ | Audio output selection | Switch between available output devices. |
+| ✅ | Battery status and settings | Percentage, charging state, time estimates, charge-limit information, and a shortcut to KDE energy settings. |
+| ✅ | Power profiles | Select Save, Balanced, or Performance when supported; inhibited choices are disabled. |
+| ✅ | Session power controls | Lock, confirmed Sleep, and KDE confirmation dialogs for Restart and Shut down. |
+| ✅ | Custom interface icons | 38 authored SVG icons with consistent geometry across controls, battery, network, media, and notifications. |
+| ✅ | Shared visual design | Graphite surfaces, restrained blue accents, keyboard focus states, and a panel that scrolls on shorter screens. |
+| ✅ | Control header cycling | Clicking the control-centre title or next arrow continues through enabled views. |
+| ✅ | Control visibility settings | Separate toggles for brightness, audio, power, battery, and network. |
+
+Charging thresholds are edited in KDE’s native settings when supported by the
+hardware. The notch does not offer an unsupported charging on/off switch.
 
 ## Browser integration
 
@@ -44,9 +64,9 @@ permissions, supported scope, and limitations.
 | --- | --- | --- |
 | ☐ | Live activities | Display download, file transfer, and timer progress, potentially with a compact progress ring. |
 | ☐ | Rich notification actions | Reply inline or open individual notification links. Default Open actions are already implemented. |
-| ☐ | Audio controls | Adjust system volume, mute the microphone, and switch speakers or headphones. |
+| ✅ | Audio controls | Volume, microphone mute, and output selection are implemented in the control centre. |
 | ☐ | Clipboard history | Search and paste recently copied text from the notch. |
 | ☐ | Focus / Pomodoro mode | Start a focus timer, silence notifications, and show a countdown. |
 | ☐ | Upcoming calendar events | Surface the next meeting with a join button. |
-| ☐ | Quick settings | Toggle Bluetooth, Do Not Disturb, night light, and power profiles. |
+| ☐ | Quick settings | Bluetooth, Do Not Disturb, and night light remain future work. Power profiles are implemented above. |
 | ☐ | Media gestures | Scroll over the media view to adjust volume and middle-click to pause or resume playback. |

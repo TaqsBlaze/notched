@@ -8,6 +8,10 @@ import org.kde.kirigami as Kirigami
 KCM.SimpleKCM {
     id: root
 
+    property alias cfg_playNotificationSound: notificationSound.checked
+    property alias cfg_showBrightness: showBrightness.checked
+    property alias cfg_showVolume: showVolume.checked
+    property alias cfg_showPower: showPower.checked
     property alias cfg_showBattery: showBattery.checked
     property alias cfg_showMedia: showMedia.checked
     property alias cfg_showNetwork: showNetwork.checked
@@ -15,6 +19,10 @@ KCM.SimpleKCM {
     property alias cfg_notchOpacity: opacitySlider.value
 
     Kirigami.FormLayout {
+        QQC2.CheckBox { id: showBrightness; text: i18n("Show brightness controls") }
+        QQC2.CheckBox { id: showVolume; text: i18n("Show audio controls") }
+        QQC2.CheckBox { id: showPower; text: i18n("Show power controls") }
+
         QQC2.CheckBox {
             id: showBattery
             text: i18n("Show battery")
@@ -33,6 +41,12 @@ KCM.SimpleKCM {
         QQC2.CheckBox {
             id: showNotifications
             text: i18n("Show notifications")
+        }
+
+        QQC2.CheckBox {
+            id: notificationSound
+            text: i18n("Play notification sound")
+            enabled: showNotifications.checked
         }
 
         QQC2.Slider {

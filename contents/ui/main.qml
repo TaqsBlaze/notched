@@ -23,6 +23,10 @@ PlasmoidItem {
 
         Notch {
             id: notch
+            notificationSoundEnabled: Plasmoid.configuration.playNotificationSound !== false
+            showBrightness: Plasmoid.configuration.showBrightness !== false
+            showVolume: Plasmoid.configuration.showVolume !== false
+            showPower: Plasmoid.configuration.showPower !== false
             showBattery: Plasmoid.configuration.showBattery !== false
             showMedia: Plasmoid.configuration.showMedia !== false
             showNetwork: Plasmoid.configuration.showNetwork !== false

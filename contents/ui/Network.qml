@@ -9,6 +9,7 @@ import org.kde.networkmanager as NMQt
 RowLayout {
     id: root
 
+    property bool compact: false
     spacing: 6
 
     PlasmaNM.EnabledConnections {
@@ -41,15 +42,12 @@ RowLayout {
     function refreshActiveWirelessName() {
         let name = "";
 
-        for (let i = 0; i < networkInstantiator.count; ++i) {
-            const entry = networkInstantiator.objectAt(i);
-            if (!entry) {
-                continue;
-            }
-
-            if (entry.entryType === PlasmaNM.Enums.Wireless
-                && entry.entryConnectionState === PlasmaNM.Enums.Activated) {
-                name = entry.entrySsid || entry.entryName || "";
+        for (let row = 0; row < networkModel.rowCount(); ++row) {
+            const idx = networkModel.index(row, 0);
+            if (networkModel.data(idx, PlasmaNM.NetworkModel.TypeRole) === PlasmaNM.Enums.Wireless
+                && networkModel.data(idx, PlasmaNM.NetworkModel.ConnectionStateRole) === PlasmaNM.Enums.Activated) {
+                name = networkModel.data(idx, PlasmaNM.NetworkModel.SsidRole)
+                    || networkModel.data(idx, PlasmaNM.NetworkModel.NameRole) || "";
                 break;
             }
         }
@@ -76,45 +74,32 @@ RowLayout {
         return i18n("No network");
     }
 
-    readonly property string iconName: {
-        let base = connectionIconProvider.connectionIcon || connectionIconProvider.connectionTooltipIcon || "network-offline";
-        if (!base.endsWith("-symbolic")) {
-            base += "-symbolic";
-        }
-        return base;
-    }
+    readonly property string iconName: root.offline ? "wifi-off"
+        : root.activeWirelessName !== "" || !availableDevices.wiredDeviceAvailable ? "wifi" : "ethernet"
 
     Component.onCompleted: root.refreshActiveWirelessName()
-
-    Instantiator {
-        id: networkInstantiator
-        model: networkModel
-        delegate: QtObject {
-            readonly property string entryName: name || ""
-            readonly property string entrySsid: ssid || ""
-            readonly property int entryConnectionState: connectionState
-            readonly property int entryType: type
-        }
-
-        onObjectAdded: root.refreshActiveWirelessName()
-        onObjectRemoved: root.refreshActiveWirelessName()
-        onCountChanged: root.refreshActiveWirelessName()
+    Connections {
+        target: networkModel
+        function onRowsInserted() { Qt.callLater(root.refreshActiveWirelessName); }
+        function onRowsRemoved() { Qt.callLater(root.refreshActiveWirelessName); }
+        function onDataChanged() { Qt.callLater(root.refreshActiveWirelessName); }
+        function onModelReset() { Qt.callLater(root.refreshActiveWirelessName); }
     }
 
-    Kirigami.Icon {
-        implicitWidth: 20
-        implicitHeight: 20
-        source: root.iconName
-        color: root.offline ? "#f62323" : (root.limited ? "#f59e0b" : (root.greatConnection ? "#ffac11" : "#54f3b1"))
+    NotchIcon {
+        implicitWidth: root.compact ? 16 : 20
+        implicitHeight: implicitWidth
+        name: root.iconName
+        color: root.offline ? NotchStyle.muted : root.limited ? NotchStyle.warning : NotchStyle.accent
     }
 
     PlasmaComponents.Label {
         text: root.connectionText
-        color: "white"
-        font.pixelSize: 14
+        color: NotchStyle.secondary
+        font.pixelSize: root.compact ? 11 : 14
         font.weight: Font.DemiBold
         elide: Text.ElideRight
-        Layout.maximumWidth: 140
+        Layout.maximumWidth: root.compact ? 230 : 140
         Layout.alignment: Qt.AlignVCenter
     }
 }

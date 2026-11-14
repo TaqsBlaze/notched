@@ -21,7 +21,7 @@ Item {
     readonly property string trackTitle: hasPlayer && player.track ? player.track : i18n("No media playing")
     readonly property string trackArtist: hasPlayer && player.artist ? player.artist : (hasPlayer ? player.identity : i18n("Waiting for playback"))
     readonly property string albumTitle: hasPlayer && player.album ? player.album : ""
-    readonly property string playPauseIcon: isPlaying ? "media-playback-pause" : "media-playback-start"
+    readonly property string playPauseIcon: isPlaying ? "pause" : "play"
     readonly property string fallbackArtIcon: hasPlayer && player.iconName ? player.iconName : "media-playback-start"
 
     Mpris.Mpris2Model {
@@ -40,7 +40,7 @@ Item {
             Rectangle {
                 anchors.fill: parent
                 radius: 10
-                color: Qt.rgba(1, 1, 1, 0.08)
+                color: NotchStyle.raised
                 clip: true
 
                 Image {
@@ -51,12 +51,12 @@ Item {
                     asynchronous: true
                 }
 
-                Kirigami.Icon {
+                NotchIcon {
                     anchors.centerIn: parent
                     implicitWidth: 28
                     implicitHeight: 28
-                    source: root.fallbackArtIcon
-                    color: "white"
+                    name: "music"
+                    color: NotchStyle.accent
                     visible: !root.hasPlayer || root.player.artUrl === ""
                 }
             }
@@ -68,7 +68,7 @@ Item {
 
             PlasmaComponents.Label {
                 text: root.trackTitle
-                color: "white"
+                color: NotchStyle.text
                 font.pixelSize: 15
                 font.weight: Font.DemiBold
                 elide: Text.ElideRight
@@ -77,7 +77,7 @@ Item {
 
             PlasmaComponents.Label {
                 text: root.trackArtist
-                color: "#cbd5e1"
+                color: NotchStyle.secondary
                 font.pixelSize: 12
                 elide: Text.ElideRight
                 Layout.fillWidth: true
@@ -86,7 +86,7 @@ Item {
             PlasmaComponents.Label {
                 visible: root.albumTitle !== ""
                 text: root.albumTitle
-                color: "#94a3b8"
+                color: NotchStyle.muted
                 font.pixelSize: 11
                 elide: Text.ElideRight
                 Layout.fillWidth: true
@@ -97,24 +97,24 @@ Item {
             spacing: 8
             Layout.alignment: Qt.AlignVCenter
 
-            QQC2.ToolButton {
+            NotchButton {
                 enabled: root.canPrevious
-                display: QQC2.AbstractButton.IconOnly
-                icon.name: "media-skip-backward"
+                glyph: "previous"
+                text: i18n("Previous track")
                 onClicked: if (root.hasPlayer) root.player.Previous()
             }
 
-            QQC2.ToolButton {
+            NotchButton {
                 enabled: root.canPlayPause
-                display: QQC2.AbstractButton.IconOnly
-                icon.name: root.playPauseIcon
+                glyph: root.playPauseIcon
+                text: root.isPlaying ? i18n("Pause") : i18n("Play")
                 onClicked: if (root.hasPlayer) root.player.PlayPause()
             }
 
-            QQC2.ToolButton {
+            NotchButton {
                 enabled: root.canNext
-                display: QQC2.AbstractButton.IconOnly
-                icon.name: "media-skip-forward"
+                glyph: "next"
+                text: i18n("Next track")
                 onClicked: if (root.hasPlayer) root.player.Next()
             }
         }

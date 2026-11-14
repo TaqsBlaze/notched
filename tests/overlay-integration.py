@@ -35,11 +35,15 @@ with tempfile.TemporaryDirectory(prefix="notched-overlay-") as config:
             time.sleep(.02)
         service = dbus.Interface(bus.get_object("org.freedesktop.Notifications", "/org/freedesktop/Notifications"),
                                  "org.freedesktop.Notifications")
+        notification_ids = []
         for index in range(3):
-            service.Notify("Notched test", dbus.UInt32(0), str(ROOT / "contents/icons/linkedin.svg"), "LinkedIn",
+            notification_ids.append(service.Notify("Notched test", dbus.UInt32(0), str(ROOT / "contents/icons/linkedin.svg"), "LinkedIn",
                            f"Isolated browser notification {index}", dbus.Array(["default", "Open source tab"], signature="s"),
                            dbus.Dictionary({"desktop-entry": "org.kde.notched.browser", "x-kde-origin-name": "linkedin.com"}, signature="sv"),
-                           dbus.Int32(0))
+                           dbus.Int32(0)))
+        service.Notify("Notched test", notification_ids[0], str(ROOT / "contents/icons/linkedin.svg"), "LinkedIn",
+                       "Updated isolated notification", dbus.Array(["default", "Open source tab"], signature="s"),
+                       dbus.Dictionary({"desktop-entry": "org.kde.notched.browser", "x-kde-origin-name": "linkedin.com"}, signature="sv"), dbus.Int32(0))
         context = GLib.MainContext.default()
         while runner.poll() is None and time.monotonic() < deadline + 5:
             while context.pending():

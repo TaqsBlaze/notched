@@ -15,6 +15,12 @@ It is designed to feel native to Plasma while remaining a standalone widget.
 - Battery status integration
 - Network status integration
 - Live media player integration via MPRIS
+- Floating control centre with per-display brightness and output volume sliders
+- Output mute, microphone mute, and audio output selection
+- Battery charge state, remaining time, charge-limit information, and energy settings
+- Supported power profiles plus lock, sleep, restart, and shutdown controls
+- A consistent collection of 38 custom SVG interface icons
+- Custom notification sound for new and updated alerts, respecting Do Not Disturb
 - Scrollable notification list with a Clear all button
 - Notification popups automatically hide after 10 seconds (paused while hovered)
 - Unchecked notification history with per-item check and Clear all controls
@@ -71,11 +77,43 @@ kpackagetool6 --type Plasma/Applet --remove org.kde.plasma.notched
 - `contents/ui/Network.qml` — network status view
 - `contents/ui/Media.qml` — live MPRIS media view
 - `contents/ui/Notification.qml` — live notification view
+- `contents/ui/ControlCenter.qml` — brightness, audio, battery, and power interface
+- `contents/ui/SystemController.qml` — native KDE service bindings
+- `contents/ui/NotificationSound.qml` — notification audio playback
+- `contents/sounds/notification.mp3` — bundled notification chime
+- `contents/ui/NotchStyle.qml` — shared graphite surfaces, colors, and sizes
+- `contents/icons/ui/` — custom SVG icon collection
 - `contents/ui/ConfigGeneral.qml` — general settings page
 - `contents/config/config.qml` — Plasma configuration model
 - `contents/config/main.xml` — config storage schema
 - `browser-extension/` — optional Firefox extension and local native host
 - `tests/` — notification UI, history, overlay, and browser bridge checks
+
+## Control centre
+
+Click the idle notch to open the control centre. Click its header or arrow button to continue
+cycling through views, or **×** to return to idle.
+
+- Adjust brightness independently for each supported display.
+- Adjust output volume from 0–100%, mute output or the microphone, and select an
+  available audio output device.
+- Check battery percentage, charging state, estimated remaining time, and the
+  configured charge limit when exposed by the hardware. The battery settings
+  button opens KDE’s energy settings; charging limits remain managed there.
+- Select an available power profile: Save, Balanced, or Performance. Unsupported
+  or inhibited profiles are disabled.
+- Lock the session, confirm Sleep, or open KDE’s confirmation dialog for Restart
+  and Shut down.
+
+The panel scrolls on shorter screens. Missing devices display an unavailable
+state instead of exposing controls that cannot work. The new controls require
+Plasma’s brightness, battery, audio-volume, and session modules. They use the
+native KDE and PulseAudio/PipeWire interfaces; no shell commands run when
+adjusting a slider.
+
+All notch-owned icons share a 24 px grid, rounded caps, and a 1.65 px stroke.
+`NotchIcon.qml` supplies color masks from the shared design tokens. Application
+artwork and website identity icons are preserved.
 
 ## Using notifications
 
@@ -86,6 +124,11 @@ New notifications appear in a scrollable floating window above applications.
 The popup hides after 10 seconds without new updates; hovering pauses that timer.
 Auto-hide keeps unchecked entries and their available Open actions in history.
 The history view stays open while you browse it.
+
+New and updated notifications play `contents/sounds/notification.mp3`. Playback
+respects Do Not Disturb and the **Play notification sound** setting. Reopening
+history or marking entries checked does not replay the sound. Rapid alerts
+restart a single player to prevent overlapping chimes.
 
 - Click an actionable notification to open its source and mark it checked.
 - Click **✓** to mark an entry checked without opening it.
@@ -108,16 +151,21 @@ desktop notifications use the browser’s own default action when clicked.
 
 The current general settings page lets you toggle:
 
+- Brightness controls
+- Audio controls
+- Power controls
 - Battery
 - Media
 - Network
 - Notifications
+- Play notification sound
 
 It also exposes notch background opacity.
 
 ## Notes
 
 - The widget uses QML and KDE Plasma modules, including Kirigami and KItemModels.
+  Notification audio requires Qt 6 Multimedia with MP3 playback support.
   The optional browser bridge also requires Python 3, D-Bus, and PyGObject.
 - The notch is intentionally rendered without Plasma’s default gray applet
   background.
@@ -132,7 +180,7 @@ It also exposes notch background opacity.
 
 ## Tests
 
-Run the notification UI tests with Qt 6's `qmltestrunner` (including QtTest and the
+Run the control-centre and notification UI tests with Qt 6's `qmltestrunner` (including QtTest and the
 KDE QML modules):
 
 ```bash

@@ -83,16 +83,16 @@ Item {
                 y: root.verticalPadding
                 spacing: root.contentSpacing
 
-                Kirigami.Icon {
+                NotchIcon {
                     implicitWidth: 22
                     implicitHeight: 22
-                    source: "notifications-disabled"
-                    color: "#9ca3af"
+                    name: "bell-off"
+                    color: NotchStyle.muted
                 }
 
                 PlasmaComponents.Label {
                     text: i18n("No recent notifications")
-                    color: "white"
+                    color: NotchStyle.text
                     font.pixelSize: 14
                     font.weight: Font.Medium
                     Layout.fillWidth: true
@@ -117,36 +117,26 @@ Item {
 
                 PlasmaComponents.Label {
                     text: root.historyMode ? i18n("Notification history") : i18n("Notifications")
-                    color: "white"
+                    color: NotchStyle.text
                     font.pixelSize: 13
                     font.weight: Font.DemiBold
                     Layout.fillWidth: true
                 }
 
-                PlasmaComponents.ToolButton {
+                NotchButton {
                     objectName: "clearNotificationsButton"
                     enabled: root.hasNotification
                     text: i18n("Clear all")
-                    display: QQC2.AbstractButton.TextOnly
-                    focusPolicy: Qt.StrongFocus
-                    Kirigami.Theme.inherit: false
-                    Kirigami.Theme.textColor: "white"
+                    glyph: "clear"
+                    inlineLabel: true
                     onClicked: root.clearRequested()
                 }
 
-                PlasmaComponents.ToolButton {
+                NotchButton {
                     visible: root.historyMode
                     text: i18n("Close history")
-                    contentItem: PlasmaComponents.Label {
-                        text: "×"
-                        color: "#d1d5db"
-                        font.pixelSize: 20
-                        horizontalAlignment: Text.AlignHCenter
-                        verticalAlignment: Text.AlignVCenter
-                    }
+                    glyph: "close"
                     onClicked: root.historyClosed()
-                    QQC2.ToolTip.text: text
-                    QQC2.ToolTip.visible: hovered
                 }
             }
 
@@ -156,7 +146,7 @@ Item {
                 anchors.horizontalCenter: parent.horizontalCenter
                 topPadding: root.verticalPadding
                 text: i18n("No unchecked notifications")
-                color: "#d1d5db"
+                color: NotchStyle.secondary
                 font.pixelSize: 13
             }
 
@@ -195,7 +185,7 @@ Item {
                     readonly property string sourceName: model.originName || ""
                     readonly property bool linkedIn: /^(https?:\/\/)?(www\.)?linkedin\.com(?:\/|$)/i.test(sourceName)
                     readonly property string displayIcon: linkedIn ? Qt.resolvedUrl("../icons/linkedin.svg").toString()
-                        : (model.iconName || model.applicationIconName || "preferences-desktop-notification-bell")
+                        : (model.iconName || model.applicationIconName || Qt.resolvedUrl("../icons/ui/bell.svg").toString())
                     activeFocusOnTab: actionable
                     Accessible.role: actionable ? Accessible.Button : Accessible.StaticText
                     Accessible.name: titleText + ". " + bodyText
@@ -217,7 +207,7 @@ Item {
 
                     Rectangle {
                         anchors.fill: parent
-                        color: "white"
+                        color: NotchStyle.text
                         opacity: notificationDelegate.activeFocus ? 0.10
                             : (notificationDelegate.actionable && notificationHover.hovered ? 0.06 : 0)
                     }
@@ -228,7 +218,7 @@ Item {
                     implicitHeight: Math.max(root.iconSize, textColumn.implicitHeight) + root.verticalPadding * 2
                     height: implicitHeight
 
-                    PlasmaComponents.ToolButton {
+                    NotchButton {
                         objectName: "checkNotificationButton"
                         anchors.right: parent.right
                         anchors.top: parent.top
@@ -237,16 +227,8 @@ Item {
                         width: 28
                         height: 28
                         text: i18n("Mark as checked")
-                        contentItem: PlasmaComponents.Label {
-                            text: "✓"
-                            color: "#d1d5db"
-                            font.pixelSize: 15
-                            horizontalAlignment: Text.AlignHCenter
-                            verticalAlignment: Text.AlignVCenter
-                        }
+                        glyph: "check"
                         onClicked: root.notificationChecked(index)
-                        QQC2.ToolTip.text: text
-                        QQC2.ToolTip.visible: hovered
                     }
 
                     RowLayout {
@@ -260,13 +242,26 @@ Item {
                             Layout.preferredWidth: root.iconSize
                             Layout.preferredHeight: root.iconSize
                             radius: root.iconSize / 2
-                            color: Qt.rgba(1, 1, 1, 0.08)
+                            color: NotchStyle.raised
 
+                            Image {
+                                anchors.fill: parent
+                                visible: notificationDelegate.linkedIn
+                                source: Qt.resolvedUrl("../icons/linkedin.svg")
+                                fillMode: Image.PreserveAspectFit
+                            }
                             Kirigami.Icon {
                                 anchors.fill: parent
-                                anchors.margins: notificationDelegate.linkedIn ? 0 : 4
+                                anchors.margins: 4
+                                visible: !notificationDelegate.linkedIn && (!!model.iconName || !!model.applicationIconName)
                                 source: notificationDelegate.displayIcon
-                                color: "white"
+                                color: NotchStyle.text
+                            }
+                            NotchIcon {
+                                anchors.fill: parent
+                                anchors.margins: 4
+                                visible: !notificationDelegate.linkedIn && !model.iconName && !model.applicationIconName
+                                name: "bell"
                             }
                         }
 
@@ -279,7 +274,7 @@ Item {
                                 visible: notificationDelegate.sourceName !== ""
                                 Layout.fillWidth: true
                                 text: notificationDelegate.sourceName
-                                color: "#9ca3af"
+                                color: NotchStyle.muted
                                 font.pixelSize: 10
                                 elide: Text.ElideRight
                                 textFormat: Text.PlainText
@@ -288,7 +283,7 @@ Item {
                             PlasmaComponents.Label {
                                 Layout.fillWidth: true
                                 text: notificationDelegate.titleText
-                                color: "white"
+                                color: NotchStyle.text
                                 font.pixelSize: 14
                                 font.weight: Font.DemiBold
                                 wrapMode: Text.WordWrap
@@ -298,7 +293,7 @@ Item {
                                 visible: notificationDelegate.bodyText !== ""
                                 Layout.fillWidth: true
                                 text: notificationDelegate.bodyText
-                                color: "#d1d5db"
+                                color: NotchStyle.secondary
                                 font.pixelSize: 12
                                 wrapMode: Text.WordWrap
                             }

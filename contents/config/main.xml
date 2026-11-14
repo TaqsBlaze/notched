@@ -5,6 +5,10 @@
       http://www.kde.org/standards/kcfg/1.0/kcfg.xsd" >
   <kcfgfile name=""/>
   <group name="General">
+    <entry name="playNotificationSound" type="Bool"><default>true</default><label>Play Notification Sound</label></entry>
+    <entry name="showBrightness" type="Bool"><default>true</default><label>Enable Brightness Controls</label></entry>
+    <entry name="showVolume" type="Bool"><default>true</default><label>Enable Audio Controls</label></entry>
+    <entry name="showPower" type="Bool"><default>true</default><label>Enable Power Controls</label></entry>
     <entry name="showBattery" type="Bool">
       <default>true</default>
       <label>Enable Battery Status</label>
